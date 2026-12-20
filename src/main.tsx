@@ -79,12 +79,22 @@ function Workspace({family,families,uid,onSwitch,onNew,sharedDraft,onDraftDone,s
 }
 function App(){
  const [session,setSession]=useState<Session|null>(null),[loading,setLoading]=useState(true),[families,setFamilies]=useState<Family[]>([]),[active,setActive]=useState(""),[showSetup,setShowSetup]=useState(false),[invite,setInvite]=useState(inviteAtStartup),[error,setError]=useState(""),[draft,setDraft]=useState<ShareDraft|null>(null),[shareError,setShareError]=useState("");
- useEffect(()=>{let current=true;supabase.auth.getSession().then(({data,error})=>{if(current){setSession(data.session);if(error)setError(error.message);setLoading(false)}});const {data:sub}=supabase.auth.onAuthStateChange((_event,s)=>{setSession(s);setLoading(false)});return()=>{current=false;sub.subscription.unsubscribe()}},[]);
+ const [startupError,setStartupError]=useState("");
+ useEffect(()=>{
+  let current=true;
+  const timer=window.setTimeout(()=>{if(current){setStartupError("FamilyDesk could not check your sign-in in time. Check your internet connection and try again. If the installed app still does not open, close it and open FamilyDesk in Chrome.");setLoading(false)}},15000);
+  const ready=(s:Session|null)=>{if(!current)return;window.clearTimeout(timer);setSession(s);setStartupError("");setLoading(false)};
+  const failed=(e:unknown)=>{if(!current)return;window.clearTimeout(timer);setStartupError("Could not check your sign-in. "+err(e));setLoading(false)};
+  const {data:sub}=supabase.auth.onAuthStateChange((_event,s)=>{ready(s)});
+  supabase.auth.getSession().then(({data,error})=>{if(error)failed(error);else ready(data.session)}).catch(failed);
+  return()=>{current=false;window.clearTimeout(timer);sub.subscription.unsubscribe()};
+ },[]);
  const load=useCallback(async(uid:string,next?:string)=>{setError("");try{const all=await api.loadFamilies(uid);setFamilies(all);setActive(old=>{const preferred=next||old||localStorage.getItem("familydesk-last-workspace")||"";return all.some(f=>f.id===preferred)?preferred:all[0]?.id||""})}catch(e){setError(err(e))}},[]);
  useEffect(()=>{if(session){load(session.user.id);const url=new URL(location.href);const id=url.searchParams.get("shared"),problem=url.searchParams.get("shareError");if(problem)setShareError("Could not import that share. Please use the normal form or try sharing again.");getSharedDraft(id).then(d=>{if(d)setDraft(d);else if(id)setShareError("That shared draft is no longer available.")}).catch(()=>{if(id)setShareError("Could not load shared draft.")})}else {setFamilies([]);setActive("");setDraft(null)}},[session?.user.id,load]);
  const handleSwitch=(id:string)=>{setActive(id);localStorage.setItem("familydesk-last-workspace",id)};
  const done=()=>{setDraft(null);setShareError("");const url=new URL(location.href);url.searchParams.delete("shared");url.searchParams.delete("shareError");url.searchParams.delete("view");history.replaceState(null,"",url)};
  if(loading)return <div className="center-page">{brand()}<RefreshCw className="spin"/><p>Loading your family space…</p></div>;
+ if(startupError&&!session)return <div className="center-page">{brand()}<div className="welcome-card"><h2>Unable to start FamilyDesk</h2><p role="alert">{startupError}</p><button className="primary" onClick={()=>window.location.reload()}><RefreshCw size={17}/> Try again</button><p className="small-note">Your family updates are stored safely online.</p></div></div>;
  if(!session)return <Auth invited={!!invite}/>;
  const create=async(name:string,display:string)=>{const id=await api.createFamily(name,display);await load(session.user.id,id);setShowSetup(false)};
  const join=async(token:string,display:string)=>{const id=await api.joinFamily(token,display);sessionStorage.removeItem("familydesk-invite");setInvite("");await load(session.user.id,id);setShowSetup(false)};
