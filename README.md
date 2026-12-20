@@ -1,6 +1,6 @@
 # FamilyDesk
 
-A portfolio-ready, quiet family information sharing web application. Families create isolated workspaces, invite senders, organize shared notes/links/files by topic and date, and review updates at their own pace.
+<!-- A portfolio-ready, quiet --> Family information sharing web application. Families create isolated workspaces, invite senders, organize shared notes/links/files by topic and date, and review updates at their own pace. 
 
 ## Current implementation
 
@@ -54,4 +54,4 @@ The database and frontend are ready, but the Supabase project's external OAuth p
 
 ## Free service constraints
 
-The Supabase Free plan and GitHub Free hosting have quotas and can change. No paid plan is configured by the application. If a service reaches its free limit, stop and review alternatives before spending anything.
+<!-- The Supabase Free plan and GitHub Free hosting have quotas and can change. No paid plan is configured by the application. If a service reaches its free limit, stop and review alternatives before spending anything. -->
